@@ -30,18 +30,19 @@ export default function ChatApp() {
   };
 
   const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const selectedFile = e.target.files[0];
+    if (!selectedFile) return;
+
     const reader = new FileReader();
     reader.onload = (ev) => {
       setFile({
-        fileName: file.name,
+        fileName: selectedFile.name,
         data: ev.target.result.split(",")[1],
-        mime_type: file.type,
-        isImage: file.type.startsWith("image/"),
+        mime_type: selectedFile.type,
+        isImage: selectedFile.type.startsWith("image/"),
       });
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(selectedFile);
   };
 
   const sendMessage = async (e) => {
@@ -55,10 +56,7 @@ export default function ChatApp() {
     setLoading(true);
 
     const history = [
-      ...chats.map((c) => ({
-        role: c.role,
-        parts: [{ text: c.text }],
-      })),
+      ...chats.map((c) => ({ role: c.role, parts: [{ text: c.text }] })),
       {
         role: "user",
         parts: [
@@ -80,7 +78,7 @@ export default function ChatApp() {
       });
       const data = await res.json();
       const responseText =
-        data.candidates?.[0]?.content?.parts?.[0]?.text?.replace(/\*\*([^*]+)\*\*/g, "$1").trim() ||
+        data?.candidates?.[0]?.content?.parts?.[0]?.text?.replace(/\*\*([^*]+)\*\*/g, "$1").trim() ||
         "No response";
 
       setChats((prev) => [...prev, { role: "bot", text: responseText }]);
@@ -117,7 +115,7 @@ export default function ChatApp() {
         </header>
       )}
 
-      {/* Suggestions (hide after first chat) */}
+      {/* Suggestions */}
       {!chats.length && (
         <ul className="flex gap-4 mt-10 px-4 max-w-4xl mx-auto overflow-x-auto snap-x">
           {[
@@ -141,35 +139,40 @@ export default function ChatApp() {
       )}
 
       {/* Chats */}
-      <div className="flex flex-col gap-4 max-w-4xl mx-auto px-4 mt-6 overflow-y-auto h-[70vh]" ref={containerRef}>
-        {chats.map((c, i) =>
-          c.role === "user" ? (
-            <div key={i} className="flex flex-col items-end">
-              <p className="bg-[#283045] px-4 py-2 rounded-lg rounded-br-sm max-w-[75%]">{c.text}</p>
-              {c.file &&
-                (c.file.isImage ? (
-                  <img
-                    src={`data:${c.file.mime_type};base64,${c.file.data}`}
-                    alt="attachment"
-                    className="mt-2 max-w-[50%] rounded-lg"
-                  />
-                ) : (
-                  <p className="mt-2 flex items-center gap-2 bg-[#283045] px-3 py-2 rounded-lg">
-                    📄 {c.file.fileName}
-                  </p>
-                ))}
-            </div>
-          ) : (
-            <div key={i} className="flex gap-2 items-start">
-              <img
-                src="/gemini.svg"
-                alt="bot"
-                className="w-10 h-10 rounded-full p-1 bg-[#283045] border border-[#333e58]"
-              />
-              <p className="bg-[#283045] px-4 py-2 rounded-lg">{c.text}</p>
-            </div>
-          )
-        )}
+      <div
+        className="flex flex-col gap-4 max-w-4xl mx-auto px-4 mt-6 overflow-y-auto h-[70vh]"
+        ref={containerRef}
+      >
+        {chats.map((c, i) => (
+          <div key={i} className={c.role === "user" ? "flex flex-col items-end" : "flex gap-2 items-start"}>
+            {c.role === "user" ? (
+              <>
+                <p className="bg-[#283045] px-4 py-2 rounded-lg rounded-br-sm max-w-[75%]">{c.text}</p>
+                {c.file &&
+                  (c.file.isImage ? (
+                    <img
+                      src={`data:${c.file.mime_type};base64,${c.file.data}`}
+                      alt="attachment"
+                      className="mt-2 max-w-[50%] rounded-lg"
+                    />
+                  ) : (
+                    <p className="mt-2 flex items-center gap-2 bg-[#283045] px-3 py-2 rounded-lg">
+                      📄 {c.file.fileName}
+                    </p>
+                  ))}
+              </>
+            ) : (
+              <>
+                <img
+                  src="/gemini.svg"
+                  alt="bot"
+                  className="w-10 h-10 rounded-full p-1 bg-[#283045] border border-[#333e58]"
+                />
+                <p className="bg-[#283045] px-4 py-2 rounded-lg">{c.text}</p>
+              </>
+            )}
+          </div>
+        ))}
         {loading && (
           <div className="flex gap-2 items-start">
             <img
@@ -195,7 +198,6 @@ export default function ChatApp() {
               required
             />
             <div className="flex items-center gap-2">
-              {/* Hidden File Input */}
               <input type="file" id="file-input" onChange={handleFileChange} hidden />
               <button
                 type="button"
@@ -219,7 +221,7 @@ export default function ChatApp() {
               )}
             </div>
           </form>
-          {/* Theme + Delete */}
+
           <button
             className="w-12 h-12 rounded-full flex items-center justify-center bg-[#283045] hover:bg-[#333e58] material-symbols-rounded"
             onClick={() => setTheme(theme === "light" ? "dark" : "light")}
